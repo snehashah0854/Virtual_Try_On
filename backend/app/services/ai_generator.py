@@ -11,9 +11,10 @@ load_dotenv()
 
 API_KEY = os.getenv("GEMINI_API_KEY")
 
-def generate_try_on_image(person_img: Image.Image, cloth_img: Image.Image, cloth_desc: str):
+def generate_try_on_image(person_img: Image.Image, cloth_img: Image.Image, cloth_desc: str) -> Image.Image:
     """
     Calls the Google Gemini API to generate the virtual try-on result.
+    Returns: PIL Image object of the generated result.
     """
     if not API_KEY:
         raise ValueError("GEMINI_API_KEY not found in environment variables")
@@ -39,11 +40,20 @@ def generate_try_on_image(person_img: Image.Image, cloth_img: Image.Image, cloth
             ]
         )
         
-        # NOTE: The exact response structure depends on the model's output format.
-        # This assumes the API returns a generated image in the candidate parts.
-        # We will need to verify this during integration testing.
-        return response
+        # EXTRACT IMAGE LOGIC
+        # We look for inline image data in the response parts
+        if response.candidates and response.candidates[0].content.parts:
+            for part in response.candidates[0].content.parts:
+                if part.inline_data:
+                    # Convert raw bytes back to a PIL Image
+                    image_data = base64.b64decode(part.inline_data.data)
+                    return Image.open(io.BytesIO(image_data))
+        
+        # If we got here, no image was found
+        print("No image found in response. Raw text:", response.text)
+        return None
         
     except Exception as e:
         print(f"Gemini API Error: {e}")
-        raise e
+        # Return None so the app doesn't crash, but logs the error
+        return None

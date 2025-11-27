@@ -63,3 +63,7 @@ rembg_models/
 # Ignore pipenv and poetry artifacts
 Pipfile.lock
 poetry.lock
+
+
+# Ignore specific image file
+backend\black_dress_photo.jpg
